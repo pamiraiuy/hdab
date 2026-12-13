@@ -1,0 +1,13 @@
+node_modules/
+release/
+dist/
+out-test/
+# Остаток проверки asar-блокировки watcher'ом LM Studio; удалить после перезапуска.
+probe-valid.asar
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

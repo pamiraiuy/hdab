@@ -1,0 +1,724 @@
+:root {
+  color-scheme: dark;
+  /* Тёмная палитра по умолчанию: чёрные поверхности, белый текст и подсветка. */
+  --bg: #000000;
+  --sidebar: #000000;
+  --topbar: color-mix(in srgb, #000000 92%, transparent);
+  --surface: #000000;
+  --surface-raised: color-mix(in srgb, #000000 97%, #ffffff);
+  --surface-hover: color-mix(in srgb, #000000 95%, #ffffff);
+  --inset: #000000;
+  --line: color-mix(in srgb, #ffffff 14%, transparent);
+  --line-strong: color-mix(in srgb, #ffffff 22%, transparent);
+  --line-soft: color-mix(in srgb, #ffffff 7%, transparent);
+  /* Единый цвет текста: как у кнопок навигации (Библиотека/Браузер) — #ffffff.
+     Токены --muted/--subtle сохранены как имена структуры, но все три
+     ссылаются на один цвет: иерархия строится размером и весом, не цветом. */
+  --text: #ffffff;
+  --muted: #ffffff;
+  --subtle: #ffffff;
+  --accent: #373737;
+  --accent-bright: color-mix(in srgb, #ffffff 84%, #000000);
+  --accent-soft: color-mix(in srgb, #ffffff 10%, transparent);
+  /* Подсветка активных кнопок: цвет и яркость приходят из темы. */
+  --highlight: #ffffff;
+  --highlight-bar: #ffffff;
+  --highlight-soft: color-mix(in srgb, #ffffff 20%, transparent);
+  --highlight-fill: color-mix(in srgb, #ffffff 22%, transparent);
+  --highlight-hover: color-mix(in srgb, #ffffff 10%, transparent);
+  --radius: 14px;
+  /* Единый язык кнопок: «Кнопки» задают тон покоя, а «Подсветка» подмешивается
+     во все состояния — от спокойного до active — вместе со своей яркостью,
+     поэтому цвет подсветки виден на любой кнопке, а не только на вкладках. */
+  --btn-min-h: 34px;
+  --btn-bg: color-mix(in srgb, #ffffff 14%, #373737);
+  --btn-bg-primary: color-mix(in srgb, #ffffff 18%, #373737);
+  --btn-bg-hover: color-mix(in srgb, #ffffff 26%, #373737);
+  --btn-bg-active: color-mix(in srgb, #ffffff 40%, #373737);
+  --btn-surface: color-mix(in srgb, #ffffff 6%, #161616);
+  --btn-border: var(--line);
+  --btn-border-hover: color-mix(in srgb, #ffffff 45%, transparent);
+  --btn-radius: 11px;
+  --interface3: #161616;
+  --scrim: color-mix(in srgb, color-mix(in srgb, #000000 30%, #000) 70%, transparent);
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; }
+/* Атрибут hidden — авторитетный способ скрыть элемент. Любая авторская
+   директива display (сетка поля диалога, inline-flex кнопок .secondary) как
+   правило более высокого уровня перебивает UA-правило [hidden], и элемент
+   остаётся видимым: так поле имени торчало в диалоге удаления, а кнопки
+   «Переименовать»/«Удалить плейлист» — при невыбранном плейлисте. */
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: .01em;
+}
+button, input { font: inherit; }
+button { color: inherit; border: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Sidebar */
+.sidebar {
+  width: 244px;
+  min-width: 218px;
+  flex: 0 0 244px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 25px 15px 15px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 12px; padding: 0 9px 35px; }
+.brand-copy b { display: block; font-size: 15px; font-weight: 720; letter-spacing: -.025em; }
+/* Секция занимает всю свободную высоту сайдбара: список вкладок растягивается
+   и скроллится, вместо того чтобы упираться в магический отступ. Flex-колонка
+   обязательна: без неё flex: 1 у потомков игнорируется и список вкладок растёт
+   по содержимому, выпихивая подвал сайдбара из окна. */
+/* Секция занимает всю свободную высоту сайдбара до подвала: списку вкладок
+   не оставляем зазора снизу — он дотягивается ровно до «Подключения Discord».
+   Flex-колонка обязательна: без неё flex: 1 у потомков игнорируется и список
+   вкладок растёт по содержимому, выпихивая подвал сайдбара из окна. */
+.sidebar-section {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  margin-bottom: 0;
+}
+.nav {
+  position: relative; width: 100%; min-height: 43px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 12px; margin: 3px 0;
+  text-align: left; border-radius: 9px;
+  color: var(--muted); background: transparent;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+.nav svg { width: 18px; height: 18px; stroke: var(--subtle); transition: stroke .16s ease; }
+/* Ведущие значки навигации — цветом подписи, в том числе у активного пункта:
+   активная вкладка не должна сереть свой значок. */
+.nav .nav-icon { flex: 0 0 18px; stroke: var(--text); }
+.nav span { font-size: 12px; font-weight: 560; }
+.nav:hover {
+  color: var(--text);
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+}
+.nav.active {
+  color: var(--text);
+  background: linear-gradient(var(--highlight-fill), var(--highlight-fill)), var(--line);
+  box-shadow: inset 2px 0 var(--highlight-bar);
+}
+.nav.active svg { stroke: var(--text); }
+.nav.active .nav-icon { stroke: var(--text); }
+/* Browser tabs */
+/* flex: 1 вместо max-height: список забирает всю высоту секции и скроллится,
+   когда вкладок много. Лимита на количество вкладок нет: окно не растягивается,
+   невместившиеся вкладки уходят в прокрутку. */
+.browser-tabs {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -15px 0; padding: 0 17px;
+  overflow-x: hidden; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+/* Кнопка «Новая вкладка» едет вместе со списком: новые вкладки встают над ней. */
+.browser-tab {
+  position: relative; display: flex; align-items: center; margin: 2px 0;
+  border-radius: 9px; color: var(--muted); background: transparent;
+  transition: background .16s ease, color .16s ease;
+}
+.browser-tab:hover {
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+  color: var(--text);
+}
+.browser-tab.dragging { opacity: .45; }
+.browser-tab.active {
+  color: var(--text);
+  background: linear-gradient(var(--highlight-fill), var(--highlight-fill)), var(--line);
+  box-shadow: inset 2px 0 var(--highlight-bar);
+}
+/* Маркер перетаскивания не должен заменять выделение активной вкладки. */
+.browser-tab.drop-before::after, .browser-tab.drop-after::after {
+  content: ''; position: absolute; inset-inline: 4px; height: 2px;
+  background: var(--accent-bright); pointer-events: none;
+}
+.browser-tab.drop-before::after { top: 0; }
+.browser-tab.drop-after::after { bottom: 0; }
+.browser-tab-select {
+  min-width: 0; min-height: 36px; flex: 1;
+  display: flex; align-items: center; gap: 11px; padding: 0 4px 0 14px;
+  border-radius: 9px; text-align: left; color: inherit; background: transparent;
+}
+.browser-tab-select > svg:first-child { width: 14px; height: 14px; margin-left: 2px; flex: 0 0 14px; stroke: var(--text); transition: stroke .16s ease; }
+.browser-tab.active .browser-tab-select > svg:first-child { stroke: var(--text); }
+.browser-tab-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 560; }
+.tab-audio-indicator { display: none; flex: 0 0 auto; width: 13px; height: 13px; stroke: var(--text); }
+.is-playing .tab-audio-indicator { display: block; }
+.nav .tab-audio-indicator { width: 14px; height: 14px; margin-left: auto; stroke: var(--text); }
+.browser-tab-close {
+  width: 24px; height: 24px; margin-right: 8px; flex: 0 0 24px;
+  display: grid; place-items: center;
+  /* Тот же сброс, что у крестика чипа: центрирует иконку в квадрате. */
+  padding: 0;
+  border-radius: 6px;
+  color: var(--subtle); background: transparent; opacity: 0;
+  transition: opacity .16s ease, background .16s ease, color .16s ease;
+}
+.browser-tab-close svg { width: 12px; height: 12px; }
+.browser-tab:hover .browser-tab-close, .browser-tab.active .browser-tab-close, .browser-tab-close:focus-visible { opacity: 1; }
+.browser-tab-close:hover {
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+  color: var(--text);
+}
+/* Крестик закрытия рисуется тем же цветом, что и подписи: цвет задан явно,
+   чтобы наследование не оставило его серым. */
+.browser-tab-close svg { width: 12px; height: 12px; stroke: var(--text); }
+.browser-tab-add {
+  width: 100%; min-height: 34px; margin: 2px 0; padding: 0 12px 0 14px;
+  display: flex; align-items: center; gap: 11px; border-radius: 9px;
+  text-align: left; color: var(--subtle); background: transparent; font-size: 11px; font-weight: 560;
+  transition: background .16s ease, color .16s ease;
+}
+.browser-tab-add svg { width: 14px; height: 14px; margin-left: 2px; flex: 0 0 14px; stroke: var(--text); stroke-width: 2.8; }
+.browser-tab-add:hover:not(:disabled) {
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+  color: var(--text);
+}
+.browser-tab-add:disabled { cursor: default; opacity: .45; }
+.browser-tab-view { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+/* Отрицательные отступы компенсируют padding сайдбара: подвал идёт от края
+   до края, а содержимое остаётся на прежнем месте. Разделитель над группами
+   стоит отдельным элементом под кнопкой настроек. */
+/* Верхний отступ подвала уменьшен: список вкладок тянется почти вплотную
+   к кнопке «Подключение Discord», зазор остаётся только внутри группы. */
+.sidebar-footer { margin: auto -15px 0; padding: 8px 17px 0; }
+.sidebar-divider { height: 1px; margin: 10px -17px 8px; background: var(--line); }
+.sidebar-footer .nav { margin: 4px 0 0; }
+/* После кнопки настроек карточке нужен свой отступ — раньше она была первой. */
+.sidebar-footer .connection-card { margin: 8px 0 0; }
+.connection-card { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--interface3); }
+/* Кнопки бокового меню используют такое же поле, как карточка состояния Discord. */
+.nav.sidebar-tab { height: 43px; min-height: 43px; padding: 0 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--btn-surface); box-sizing: border-box; }
+.nav.sidebar-tab span { color: var(--text); font-size: 10px; font-weight: 650; }
+/* Библиотека, Браузер и Настройки получают ту же подсветку, что и вкладки.
+   Цветной слой лежит поверх базового тона --line: при нулевой яркости
+   остаётся обычное выделение, при 100% — насыщенная заливка и свечение. */
+.nav.sidebar-tab:hover {
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+  border-color: var(--line);
+}
+.nav.sidebar-tab.active {
+  background: linear-gradient(var(--highlight-fill), var(--highlight-fill)), var(--line);
+  border-color: var(--highlight-bar);
+  box-shadow: inset 2px 0 var(--highlight-bar), 0 0 14px var(--highlight-soft);
+}
+.dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--subtle); box-shadow: 0 0 0 3px var(--line); }
+.connection-copy { min-width: 0; flex: 1; }
+.connection-copy b { display: block; overflow: hidden; color: var(--text); font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.connection-chevron { color: var(--subtle); font-size: 19px; }
+.sidebar-version { display: flex; align-items: center; gap: 7px; padding: 14px 8px 0; color: var(--muted); font-size: 9px; font-weight: 650; }
+.sidebar-version > span:last-child { margin-left: auto; color: var(--subtle); font-size: 8px; font-weight: 500; }
+.version-mark { width: 5px; height: 5px; border-radius: 2px; background: var(--accent-bright); }
+
+/* Main layout */
+.app-main { min-width: 0; flex: 1; height: 100%; display: flex; flex-direction: column; }
+.topbar {
+  min-height: 64px; flex: 0 0 64px;
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: 10px 34px;
+  border-bottom: 1px solid var(--line);
+  background: var(--topbar);
+}
+.topbar-meta { display: flex; align-items: center; gap: 14px; }
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--inset);
+}
+.language-switch button {
+  min-width: 32px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+.language-switch button:hover { color: var(--text); background: var(--btn-bg-hover); }
+.language-switch button.active {
+  border-color: var(--btn-border-hover);
+  color: var(--text);
+  background: var(--btn-bg-active);
+  box-shadow: inset 0 0 0 1px var(--highlight-bar);
+}
+.page-content { min-height: 0; flex: 1; overflow: hidden; }
+.panel { width: 100%; height: 100%; padding: 29px 34px 24px; overflow: auto; }
+.hidden { display: none !important; }
+.local-panel { position: relative; }
+.local-panel.drag-over::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  inset: 14px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border: 2px dashed var(--accent-bright);
+  border-radius: 14px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line), 0 12px 36px rgba(0,0,0,.35);
+  backdrop-filter: blur(4px);
+  font-size: 14px;
+  font-weight: 680;
+  text-align: center;
+  pointer-events: none;
+}
+.page-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
+
+h2 { margin: 0; color: var(--text); font-size: 19px; line-height: 1.3; font-weight: 680; letter-spacing: -.025em; }
+
+
+/* Buttons and library */
+/* Единая база всех кнопок действий: та же логика, что у навигации сайдбара —
+   полупрозрачный фон накапливает свет при hover/active. Ни один класс не
+   добавляет градиентов, теней и смещений: кнопки различаются только
+   наполнением, геометрией и содержанием. */
+.primary, .secondary, .download-go, .download-cancel, .browser-go, .browser-nav,
+.button-row .primary, .button-row .secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--btn-min-h); padding: 0 13px;
+  border: 1px solid var(--btn-border); border-radius: var(--btn-radius);
+  color: var(--muted); background: var(--btn-bg);
+  font-size: 10px; font-weight: 650; letter-spacing: .02em; line-height: 1.2;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.primary:hover, .secondary:hover, .download-go:hover, .download-cancel:hover, .browser-go:hover, .browser-nav:hover:not(:disabled),
+.button-row .primary:hover, .button-row .secondary:hover {
+  color: var(--text); background: var(--btn-bg-hover); border-color: var(--btn-border-hover);
+}
+.primary:disabled, .secondary:disabled, .download-go:disabled, .browser-go:disabled, .browser-nav:disabled {
+  cursor: default; opacity: .5;
+}
+.primary svg { width: 16px; height: 16px; stroke-width: 2; }
+
+/* Размер кнопок не зависит от языка: min-width взят по самой длинной подписи
+   из обоих словарей (замерены рендером), поэтому RU и EN дают одну ширину. */
+.download-go { min-width: 120px; }
+/* Кнопка отмены загрузки появляется только во время загрузки: ширина по
+   самой длинной подписи обоих словарей, как у соседних кнопок. */
+.download-cancel { min-width: 90px; }
+.browser-go { min-width: 120px; }
+/* Кнопки плейлистов: ширина по самой длинной подписи обоих словарей. */
+#create-playlist { min-width: 120px; }
+#rename-playlist { min-width: 110px; }
+#discover-guilds { min-width: 135px; }
+#connect { min-width: 145px; }
+#disconnect { min-width: 100px; }
+#updates-check { min-width: 160px; }
+.app-dialog .primary, .app-dialog .secondary { min-width: 100px; }
+
+/* Primary — главное действие: светлое наполнение и белый текст. */
+.primary, .download-go, .browser-go { color: var(--text); background: var(--btn-bg); border-color: var(--btn-border); }
+.primary:hover, .download-go:hover, .browser-go:hover { background: var(--btn-bg-hover); }
+.library-toolbar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 15px; border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--surface-raised); }
+.library-toolbar-title { display: flex; align-items: center; gap: 10px; }
+.toolbar-icon { width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid var(--btn-border-hover); border-radius: 8px; color: var(--text); background: var(--btn-bg); }
+.toolbar-icon svg { width: 15px; height: 15px; }
+.library-toolbar-title b { color: var(--text); font-size: 11px; font-weight: 680; }
+.library-toolbar-actions { display: flex; align-items: center; gap: 16px; }
+.add-files { min-height: 34px; padding: 0 12px; min-width: 140px; }
+.track-list { min-height: 270px; overflow: hidden; border: 1px solid var(--line); border-radius: 0 0 12px 12px; background: var(--surface); }
+.empty { min-height: 290px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; padding: 25px; color: var(--muted); text-align: center; }
+.empty-icon { font-size: 26px; line-height: 1; color: var(--subtle); }
+.empty b { color: var(--text); font-size: 12px; font-weight: 680; }
+.track { min-height: 54px; display: flex; align-items: center; gap: 13px; padding: 9px 15px; border-bottom: 1px solid var(--line-soft); cursor: pointer; transition: background .12s ease; }
+.track:last-child { border-bottom: 0; }
+.track:hover, .track.selected {
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+}
+/* Перетаскивание треков — те же маркеры, что у вкладок браузера. */
+.track.dragging { opacity: .45; }
+.track.drop-before { box-shadow: inset 0 2px var(--accent-bright); }
+.track.drop-after { box-shadow: inset 0 -2px var(--accent-bright); }
+.track-num { width: 22px; color: var(--subtle); font-size: 10px; font-variant-numeric: tabular-nums; }
+.track-title { min-width: 0; flex: 1; overflow: hidden; color: var(--text); font-size: 11px; font-weight: 580; text-overflow: ellipsis; white-space: nowrap; }
+.track small { color: var(--subtle); font-size: 9px; }
+
+/* Плейлисты: полоса чипов между панелью инструментов и списком треков —
+   тем же языком, что навигация: hairline + полупрозрачный фон. */
+.playlists-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 15px;
+  border: 1px solid var(--line); border-top: 0; border-bottom: 0;
+  background: var(--surface-raised);
+  overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+/* Кнопка создания едет в конце строки и выглядит как «Новая вкладка»: без
+   обводки и заливки, прозрачный фон, hover только мягким фоном. Значок —
+   обычный плюс: он читается как добавление, а не как крестик закрытия. */
+.playlist-create {
+  min-height: 28px; flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 11px;
+  border-radius: 9px;
+  color: var(--subtle); background: transparent;
+  font-size: 10px; font-weight: 650; cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.playlist-create svg { width: 13px; height: 13px; stroke: var(--text); stroke-width: 2.8; }
+.playlist-create:hover {
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+  color: var(--text);
+}
+.playlist-chip {
+  min-height: 28px; flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 0 10px;
+  border: 1px solid var(--btn-border); border-radius: 9px;
+  color: var(--muted); background: var(--btn-bg);
+  font-size: 10px; font-weight: 650; cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.playlist-chip:hover { color: var(--text); background: var(--btn-bg-hover); border-color: var(--btn-border-hover); }
+.playlist-chip.active {
+  color: var(--text);
+  background: var(--btn-bg-active);
+  border-color: var(--btn-border-hover);
+  box-shadow: inset 0 0 0 1px var(--highlight-bar);
+}
+/* Кнопка выбора внутри чипа: прозрачная, иначе Chromium рисует ей свой фон
+   кнопки, и имя плейлиста оказывается на чужом прямоугольнике. */
+.playlist-chip-select {
+  min-width: 0; min-height: 26px; flex: 1;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 0 2px; border: 0; border-radius: 8px;
+  color: inherit; background: transparent;
+  font: inherit; font-size: 10px; font-weight: 650;
+  text-align: left; cursor: pointer;
+}
+.playlist-chip-select:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
+.playlist-chip-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playlist-chip-remove {
+  width: 18px; height: 18px; flex: 0 0 18px;
+  display: grid; place-items: center;
+  /* Системный padding кнопки (1px 6px) сужает контентную область:
+     грид ставит 10-пиксельный крестик не по центру, а на 2px правее. */
+  padding: 0;
+  border-radius: 5px; color: var(--text); background: transparent;
+  opacity: 0; cursor: pointer;
+  transition: opacity .15s ease, background .15s ease, color .15s ease;
+}
+/* Крестик того же размера, что у вкладки: 12px. */
+.playlist-chip-remove svg { width: 12px; height: 12px; stroke: var(--text); }
+.playlist-chip:hover .playlist-chip-remove, .playlist-chip-remove:focus-visible { opacity: 1; }
+.playlist-chip-remove:hover {
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+  color: var(--text);
+}
+
+/* Download bar (topbar) */
+/* База 0 и рост: строка занимает всё свободное место, а статус не может
+   отобрать его у поля ввода (иначе поле сжимается в ноль). */
+/* Форма загрузки: адресная строка и кнопка — отдельные элементы, кнопка
+   вынесена за пределы строки по просьбе владельца. */
+.download-form { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; margin-right: 16px; }
+.download-bar { min-width: 0; flex: 1; display: flex; align-items: center; gap: 10px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--interface3); }
+.download-bar input { min-width: 0; flex: 1; padding: 7px 0; border: 0; outline: 0; color: var(--text); background: var(--interface3); font-size: 10px; }
+.download-bar input:-webkit-autofill { background: var(--interface3) !important; -webkit-text-fill-color: var(--text) !important; }
+.download-bar input:focus { outline: 0; }
+.download-go { padding: 0 14px; }
+/* Максимум половины шапки: длинный путь обрезается по границе, не ломая ряд. */
+
+/* Разделитель между строкой загрузки и управлением громкостью — тот же
+   1px --line, что и у сайдбара. Растягивается от края до края шапки:
+   отрицательные отступы компенсируют вертикальный padding .topbar. */
+/* Разделитель между строкой загрузки и блоком громкости убран по просьбе
+   владельца: отступ задаёт margin-right у .download-bar. */
+
+/* Browser */
+.browser-panel { display: flex; flex-direction: column; gap: 10px; }
+.browser-toolbar { min-height: 43px; flex: 0 0 43px; display: flex; align-items: center; gap: 10px; padding: 4px 5px 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--interface3); }
+.address-leading { display: grid; place-items: center; color: var(--subtle); }
+.address-leading svg { width: 17px; height: 17px; stroke: var(--text); }
+.browser-toolbar input { min-width: 0; flex: 1; padding: 7px 0; border: 0; outline: 0; color: var(--text); background: var(--interface3); font-size: 10px; }
+.browser-toolbar input:-webkit-autofill { background: var(--interface3) !important; -webkit-text-fill-color: var(--text) !important; }
+.browser-toolbar input:focus { outline: 0; }
+.browser-go { padding: 0 14px; }
+.browser-go span { font-size: 14px; }
+.browser-nav {
+  width: var(--btn-min-h); height: var(--btn-min-h); flex: 0 0 var(--btn-min-h);
+  padding: 0;
+  display: grid; place-items: center;
+}
+.browser-nav svg { width: 15px; height: 15px; }
+.browser-nav:hover:not(:disabled) { border-color: var(--btn-border-hover); background: var(--btn-bg-hover); color: var(--text); }
+.browser-nav:disabled { cursor: default; opacity: .4; }
+.browser-view-frame { min-height: 190px; flex: 1; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 11px; background: var(--surface); box-shadow: 0 12px 35px rgba(0,0,0,.35); }
+.browser-empty {
+  margin: 0; padding: 34px 20px; flex: 1;
+  display: grid; place-items: center; text-align: center;
+  color: var(--muted); background: var(--surface);
+  font-size: 11px; line-height: 1.7;
+}
+
+webview { width: 100%; min-height: 0; flex: 1; display: flex; border: 0; background: #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Settings */
+.settings-panel { overflow: auto; }
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; max-width: 980px; align-items: start; }
+.settings-card { min-width: 0; padding: 21px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+
+.settings-fields { display: flex; flex-direction: column; gap: 15px; padding: 19px 0; }
+.settings-fields label { min-width: 0; display: flex; flex-direction: column; gap: 7px; color: var(--subtle); font-size: 8px; font-weight: 750; letter-spacing: .11em; }
+.settings-fields input, .settings-fields select { width: 100%; min-width: 0; height: 39px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 7px; outline: 0; color: var(--text); background: var(--interface3); font-size: 10px; letter-spacing: 0; transition: border-color .15s ease, box-shadow .15s ease; }
+.settings-fields input::placeholder { color: var(--text); }
+/* Подсказка в поле — тот же цвет текста, различимая прозрачностью: иначе
+   введённое и подсказка стали бы неотличимы. */
+input::placeholder { color: var(--text); opacity: .5; }
+.settings-fields input:focus, .settings-fields select:focus { border-color: var(--line); box-shadow: 0 0 0 3px var(--line); }
+.settings-fields select option { color: var(--text); background: var(--surface-raised); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.button-row { display: flex; align-items: center; gap: 9px; }
+.discord-message { flex: 1; min-width: 0; margin: 0; padding-left: 4px; }
+.settings-card-title { margin: 0 0 4px; font-size: 12px; font-weight: 750; letter-spacing: .08em; }
+.updates-card .hint { margin-top: 0; }
+.theme-card { padding: 21px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+.updates-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 15px 0 12px; }
+.updates-row { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--interface3); }
+.updates-row b { color: var(--subtle); font-size: 8px; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; }
+.updates-row span { color: var(--text); font-size: 12px; font-weight: 650; }
+.updates-row small { color: var(--subtle); font-size: 9px; }
+.updates-progress { position: relative; height: 6px; border-radius: 99px; background: var(--inset); overflow: hidden; }
+.updates-progress > span { display: block; height: 100%; width: 0; background: var(--accent-bright); transition: width .15s ease; }
+.button-row .primary, .button-row .secondary { min-height: var(--btn-min-h); }
+
+/* Тема интерфейса */
+.theme-grid { display: grid; gap: 12px; margin: 15px 0 12px; }
+.theme-row { display: flex; align-items: center; gap: 12px; }
+.theme-row label { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--subtle); font-size: 14px; font-weight: 750; letter-spacing: .11em; margin: 0; }
+.theme-row label span { font-size: 14px; font-weight: 750; }
+.theme-row input[type="color"] { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--interface3); cursor: pointer; padding: 0; }
+.theme-row input[type="color"]::-webkit-color-picker-wrapper { padding: 0; }
+.theme-row input[type="color"]::-webkit-color-picker-button { border: 0; background: none; padding: 0; }
+.theme-row input[type="range"] { flex: 1; min-width: 90px; accent-color: var(--highlight); }
+/* Ползунок яркости делит строку с подписью и текущим значением. */
+.theme-row-range label { gap: 10px; }
+.theme-row b { min-width: 36px; color: var(--text); font-size: 12px; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.button-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.discover-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.connection-mode { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--line-soft); border-radius: 11px; background: var(--btn-bg); }
+.connection-mode button { flex: 1; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; font-weight: 650; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+.connection-mode button:hover { color: var(--text); background: var(--btn-bg-hover); border-color: var(--btn-border-hover); }
+.connection-mode button.active {
+  color: var(--text);
+  background: var(--btn-bg-active);
+  border-color: var(--btn-border-hover);
+  box-shadow: inset 0 0 0 1px var(--highlight-bar);
+}
+.connection-mode button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+.automatic-picker { display: grid; gap: 12px; }
+.manual-ids { padding-top: 13px; }
+.hint { min-height: 16px; margin: 11px 0 0; color: var(--subtle); font-size: 9px; }
+/* Статус загрузки серверов — обычный текст без обводки: рамка вокруг
+     ответа выглядела как интерактивный элемент, хотя это просто подсказка. */
+.discover-status { flex: 1; min-width: 160px; display: flex; align-items: center; margin: 0; }
+
+/* Persistent player */
+.player-bar {
+  min-height: 104px; flex: 0 0 104px;
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(230px, 1.6fr);
+  align-items: center; gap: 22px;
+  padding: 14px 27px;
+  border-top: 1px solid var(--line);
+  background: var(--sidebar);
+  box-shadow: 0 -8px 24px rgba(0,0,0,.2);
+}
+.now-playing { min-width: 0; display: flex; align-items: center; gap: 11px; }
+.track-meta { min-width: 0; }
+.track-meta b, .track-meta small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-meta b { color: var(--text); font-size: 10px; font-weight: 680; }
+.track-meta small { margin-top: 4px; color: var(--subtle); font-size: 9px; }
+.transport { width: 100%; max-width: 611px; justify-self: center; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 22px; margin-bottom: 8px; }
+.controls button { width: 34px; height: 33px; display: grid; place-items: center; border-radius: 9px; color: var(--muted); background: transparent; }
+.controls button:hover {
+  color: var(--text);
+  background: linear-gradient(var(--highlight-hover), var(--highlight-hover)), var(--line);
+}
+.controls button svg { width: 20px; height: 20px; fill: none; }
+.controls .mode-button { position: relative; opacity: .5; color: var(--text); }
+.controls .mode-button svg { stroke: var(--text); }
+.controls .mode-button:hover { opacity: .8; }
+.controls .mode-button.active {
+  opacity: 1;
+  background: var(--btn-bg-active);
+  color: var(--text);
+  box-shadow: 0 0 10px var(--highlight-soft);
+}
+.controls .repeat-badge { position: absolute; top: 0; right: 0; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px; background: var(--accent-bright); color: var(--bg); font-size: 8px; line-height: 13px; font-weight: 800; text-align: center; pointer-events: none; }
+.controls .play { width: 40px; height: 40px; border: 1px solid var(--btn-border-hover); border-radius: 50%; color: var(--text); background: var(--btn-bg-primary); }
+.controls .play:hover {
+  background: linear-gradient(var(--highlight-fill), var(--highlight-fill)), var(--btn-bg-primary);
+}
+.controls .play svg { width: 20px; height: 20px; fill: currentColor; stroke: currentColor; }
+.timeline { display: flex; align-items: center; gap: 12px; color: var(--subtle); font-size: 10px; font-variant-numeric: tabular-nums; }
+.timeline input { min-width: 0; flex: 1; }
+.timeline input[type="range"] { height: 5px; }
+input[type="range"] { height: 4px; accent-color: var(--highlight); cursor: pointer; }
+.volume-controls { display: flex; align-items: center; gap: 14px; }
+.volume-control { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--subtle); font-size: 8px; font-weight: 760; letter-spacing: .12em; }
+.topbar .volume-control { gap: 7px; }
+.topbar .volume-control b { width: 27px; }
+.volume-icon { display: grid; place-items: center; color: var(--subtle); }
+.volume-icon svg { width: 16px; height: 16px; }
+.volume-control input { width: clamp(55px, 7vw, 95px); }
+.volume-control b { width: 29px; color: var(--muted); text-align: right; font-size: 8px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1050px) {
+  .sidebar { width: 218px; flex-basis: 218px; min-width: 218px; }
+  .topbar { padding-right: 24px; padding-left: 24px; }
+  .panel { padding-right: 24px; padding-left: 24px; }
+  .player-bar { gap: 14px; padding-right: 18px; padding-left: 18px; grid-template-columns: minmax(130px, .9fr) minmax(220px, 1.5fr); }
+}
+@media (max-width: 930px) {
+  .sidebar { width: 190px; flex-basis: 190px; min-width: 190px; padding-right: 10px; padding-left: 10px; }
+  /* Padding сайдбара уменьшился до 10px — список вкладок и разделитель следуют за ним. */
+  .browser-tabs { margin-right: -10px; margin-left: -10px; padding-right: 12px; padding-left: 12px; }
+  .sidebar-footer { margin-right: -10px; margin-left: -10px; padding-right: 12px; padding-left: 12px; }
+  .sidebar-divider { margin-right: -12px; margin-left: -12px; }
+  .brand { padding-left: 7px; }
+  .topbar { min-height: 60px; flex-basis: 60px; }
+  .settings-layout { grid-template-columns: 1fr; }
+    .player-bar { grid-template-columns: minmax(115px, .8fr) minmax(190px, 1.4fr); gap: 10px; }
+  .volume-icon { display: none; }
+}
+@media (max-width: 620px) {
+  /* Ниже минимальной ширины окна Electron не опускается, но раскладка не должна разъезжаться. */
+  .sidebar { width: 132px; flex-basis: 132px; min-width: 132px; }
+  .topbar { padding-right: 12px; padding-left: 12px; gap: 8px; }
+  .topbar-meta { gap: 8px; }
+  .topbar .volume-control span { display: none; }
+  .panel { padding-right: 12px; padding-left: 12px; }
+  .player-bar { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding-right: 12px; padding-left: 12px; }
+}
+
+/* Onyx finish: все разделители и обводки — белые hairlines. */
+.topbar, .sidebar, .player-bar { border-color: var(--line); }
+.library-toolbar, .track-list, .browser-toolbar, .browser-view-frame, .settings-card,
+.connection-card, .secondary, .settings-fields input, .settings-fields select {
+  border-color: var(--line);
+}
+.browser-go:hover, .secondary:hover { border-color: var(--btn-border-hover); }
+.controls .play { border-color: var(--btn-border-hover); }
+@media (max-width: 700px) {
+  .library-toolbar { align-items: flex-start; flex-direction: column; padding: 11px 12px; }
+  .library-toolbar-actions { width: 100%; justify-content: space-between; }
+}
+
+/* App dialogs */
+.app-dialog {
+  width: min(480px, calc(100vw - 40px));
+  max-height: calc(100vh - 48px);
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface-raised);
+  box-shadow: 0 24px 80px rgba(0,0,0,.55), inset 0 1px var(--line);
+}
+.app-dialog[open] { animation: dialog-appear .15s ease-out; }
+.app-dialog::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
+.app-dialog-heading { display: flex; align-items: center; gap: 12px; }
+.app-dialog-icon {
+  width: 39px; height: 39px; flex: 0 0 39px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 11px;
+  color: var(--accent-bright); background: var(--accent-soft);
+}
+.app-dialog-heading h2 { font-size: 15px; }
+.app-dialog-message {
+  margin: 18px 0 22px;
+  color: var(--muted); font-size: 12px; line-height: 1.7;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+/* Поле ввода диалога (название плейлиста): тот же вид, что поля настроек. */
+.app-dialog-field { display: grid; gap: 7px; margin: 0 0 22px; }
+.app-dialog-field-label { color: var(--subtle); font-size: 8px; font-weight: 750; letter-spacing: .11em; }
+.app-dialog-field-input {
+  width: 100%; height: 39px; padding: 0 11px;
+  border: 1px solid var(--line-strong); border-radius: 7px; outline: 0;
+  color: var(--text); background: var(--inset); font-size: 12px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.app-dialog-field-input:focus { border-color: var(--line); box-shadow: 0 0 0 3px var(--line); }
+.app-dialog-actions {
+  display: flex; justify-content: flex-end; gap: 9px;
+  padding-top: 16px; border-top: 1px solid var(--line-soft);
+}
+/* Кнопки диалога — те же кнопки системы: высота, шрифт и радиус из токенов. */
+.app-dialog-actions button { min-width: 100px; min-height: var(--btn-min-h); font-size: 10px; font-weight: 650; }
+.app-dialog-actions button[hidden] { display: none; }
+@keyframes dialog-appear {
+  from { opacity: 0; transform: translateY(5px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .app-dialog[open] { animation: none; } }
+
+/* Library actions */
+.track-remove {
+  flex: 0 0 76px;
+  width: 76px;
+  min-width: 76px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 9px;
+  border: 1px solid var(--btn-border);
+  border-radius: 7px;
+  background: var(--btn-bg);
+  color: var(--text) !important;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 1;
+  transition: background .14s ease, color .14s ease, border-color .14s ease;
+}
+.track .track-remove { color: var(--text) !important; }
+.track-remove:hover {
+  border-color: var(--btn-border-hover);
+  background: var(--btn-bg-hover);
+  color: var(--text) !important;
+}
+.track-remove:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
+.track.missing .track-title,
+.track.missing small { color: var(--subtle); }
+
+@media (max-width: 760px) { .track { gap: 8px; padding-right: 10px; padding-left: 10px; } .track small { display: none; } .track-remove { flex-basis: 68px; width: 68px; min-width: 68px; } }

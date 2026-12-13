@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Параллельные прогоны одного и того же набора отменяются,
+# чтобы не тратить минуты раннера на устаревшие коммиты.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Нативный Opus-бинарник для тестов не нужен: наборы
+      # test-opus-prebuild/test-opus-recovery работают на фиках и
+      # исходниках scripts/prepare-opus-electron.js. prepare-opus-electron
+      # прогоняется здесь как smoke-тест самого скрипта установки.
+      - name: Prepare Opus prebuild (smoke test of installer script)
+        run: npm run rebuild:opus
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Regression tests
+        run: npm test

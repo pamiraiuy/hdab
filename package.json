@@ -1,0 +1,65 @@
+{
+  "name": "hdab",
+  "version": "1.0.0",
+  "description": "Hjvfy Discord Audio Bot — настольный аудиоплеер и трансляция звука в Discord",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check-syntax.cjs",
+    "lint": "eslint .",
+    "test": "npm run check && npm run lint && node scripts/run-tests.cjs",
+    "rebuild:opus": "node scripts/prepare-opus-electron.js",
+    "pack": "npm run rebuild:opus && electron-builder --win --dir",
+    "dist": "npm run rebuild:opus && electron-builder --win"
+  },
+  "dependencies": {
+    "@discordjs/opus": "0.11.0",
+    "@discordjs/voice": "^0.19.0",
+    "discord.js": "^14.21.0",
+    "prism-media": "^1.3.5",
+    "sql.js": "^1.13.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "7zip-bin": "^5.2.0",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  },
+  "build": {
+    "appId": "com.pamiraiuy.hdab",
+    "icon": "build/icon.ico",
+    "productName": "Hjvfy Discord Audio Bot",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/7zip-bin/win/x64/7za.exe",
+        "to": "bin/7za.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
